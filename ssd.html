@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>自选股抽奖转盘 - 手机版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f0f2f5 0%, #e4e7eb 100%);
+            min-height: 100vh;
+            padding: 0;
+            color: #333;
+            overflow-x: hidden;
+        }
+        
+        /* 顶部状态栏模拟 */
+        .status-bar {
+            background-color: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 8px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+        }
+        
+        .time {
+            font-weight: bold;
+        }
+        
+        .network-status {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .network-status span {
+            font-size: 12px;
+        }
+        
+        .battery {
+            font-size: 12px;
+        }
+        
+        .container {
+            padding: 20px 15px;
+            padding-top: 60px; /* 为状态栏留出空间 */
+            max-width: 100%;
+            margin: 0 auto;
+        }
+        
+        /* 顶部标题区域 */
+        .app-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            background-color: white;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .app-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1e3a8a;
+        }
+        
+        .app-tabs {
+            display: flex;
+            background-color: #f8fafc;
+            border-radius: 8px;
+            padding: 3px;
+            margin-bottom: 20px;
+        }
+        
+        .app-tab {
+            flex: 1;
+            text-align: center;
+            padding: 10px 5px;
+            font-size: 15px;
+            color: #64748b;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+        }
+        
+        .app-tab.active {
+            background-color: white;
+            color: #1e3a8a;
+            font-weight: 600;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        }
+        
+        /* 转盘区域 - 手机适配 */
+        .wheel-section {
+            background-color: white;
+            padding: 20px 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+        
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1e3a8a;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .wheel-container {
+            position: relative;
+            width: 100%;
+            max-width: 300px;
+            margin: 0 auto 20px;
+        }
+        
+        .wheel-wrapper {
+            position: relative;
+            width: 100%;
+            padding-bottom: 100%; /* 保持1:1宽高比 */
+        }
+        
+        .wheel {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            transition: transform 4s cubic-bezier(0.17, 0.67, 0.23, 0.99);
+            background-color: #f1f5f9;
+        }
+        
+        /* 10个等分扇形 */
+        .wheel-sector {
+            position: absolute;
+            width: 50%;
+            height: 50%;
+            transform-origin: bottom right;
+            left: 0;
+            top: 0;
+            overflow: hidden;
+        }
+        
+        .sector-content {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+            transform-origin: center;
+            transform: rotate(18deg) translateY(-60%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .stock-name {
+            font-size: 10px;
+            margin-bottom: 2px;
+            white-space: nowrap;
+        }
+        
+        .stock-change {
+            font-size: 11px;
+            padding: 1px 4px;
+            border-radius: 3px;
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        /* 扇形颜色定义 */
+        .sector-1 { background-color: #dc2626; transform: rotate(0deg); }
+        .sector-2 { background-color: #ef4444; transform: rotate(36deg); }
+        .sector-3 { background-color: #f87171; transform: rotate(72deg); }
+        .sector-4 { background-color: #fb923c; transform: rotate(108deg); }
+        .sector-5 { background-color: #f59e0b; transform: rotate(144deg); }
+        .sector-6 { background-color: #eab308; transform: rotate(180deg); }
+        .sector-7 { background-color: #84cc16; transform: rotate(216deg); }
+        .sector-8 { background-color: #10b981; transform: rotate(252deg); }
+        .sector-9 { background-color: #0ea5e9; transform: rotate(288deg); }
+        .sector-10 { background-color: #8b5cf6; transform: rotate(324deg); }
+        
+        /* 扇形分隔线 */
+        .sector-divider {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 1px;
+            height: 50%;
+            background-color: rgba(255, 255, 255, 0.5);
+            transform-origin: bottom center;
+            z-index: 5;
+        }
+        
+        .center-circle {
+            position: absolute;
+            width: 20%;
+            height: 20%;
+            background-color: white;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: #1e3a8a;
+            font-size: 10px;
+            border: 3px solid #3b82f6;
+            text-align: center;
+        }
+        
+        .pointer {
+            position: absolute;
+            top: -8%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8%;
+            height: 16%;
+            z-index: 20;
+        }
+        
+        .pointer::before {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-left: 50% solid transparent;
+            border-right: 50% solid transparent;
+            border-top: 100% solid #1e3a8a;
+            top: 0;
+            left: 0;
+        }
+        
+        .pointer::after {
+            content: '';
+            position: absolute;
+            width: 50%;
+            height: 50%;
+            background-color: #1e3a8a;
+            border-radius: 50%;
+            top: 40%;
+            left: 25%;
+        }
+        
+        /* 控制按钮区域 */
+        .controls {
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .spin-button {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: white;
+            border: none;
+            padding: 16px 30px;
+            font-size: 17px;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            width: 100%;
+            max-width: 250px;
+            box-shadow: 0 5px 15px rgba(59, 130, 246, 0.4);
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+        
+        .spin-button:active {
+            transform: scale(0.98);
+        }
+        
+        .spin-button:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        
+        /* 结果显示区域 */
+        .result-section {
+            background-color: white;
+            padding: 20px 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+        
+        .result-content {
+            text-align: center;
+        }
+        
+        .result-title {
+            font-size: 16px;
+            color: #64748b;
+            margin-bottom: 10px;
+        }
+        
+        .result-stock {
+            font-size: 22px;
+            font-weight: bold;
+            color: #1e3a8a;
+            margin-bottom: 5px;
+            transition: all 0.5s ease;
+        }
+        
+        .result-change {
+            font-size: 20px;
+            font-weight: bold;
+            color: #dc2626;
+            transition: all 0.5s ease;
+        }
+        
+        /* 历史记录 */
+        .history-section {
+            background-color: white;
+            padding: 20px 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+        
+        .history-content {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .history-item {
+            padding: 10px 0;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .history-item:last-child {
+            border-bottom: none;
+        }
+        
+        .history-stock {
+            font-weight: 600;
+            color: #1e3a8a;
+            font-size: 14px;
+        }
+        
+        .history-change {
+            font-weight: bold;
+            color: #dc2626;
+            font-size: 14px;
+        }
+        
+        .history-time {
+            color: #94a3b8;
+            font-size: 12px;
+        }
+        
+        /* 股票列表 */
+        .stocks-section {
+            background-color: white;
+            padding: 20px 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+        
+        .stocks-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .stocks-table th {
+            background-color: #f1f5f9;
+            padding: 10px 8px;
+            text-align: left;
+            color: #475569;
+            font-weight: 600;
+            font-size: 12px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        
+        .stocks-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 13px;
+        }
+        
+        .stock-name-cell {
+            font-weight: 600;
+            color: #1e293b;
+        }
+        
+        .stock-code {
+            color: #64748b;
+            font-size: 11px;
+        }
+        
+        .stock-price {
+            font-weight: bold;
+            color: #1e3a8a;
+        }
+        
+        .change-up {
+            color: #dc2626;
+            font-weight: bold;
+        }
+        
+        /* 底部导航栏 */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: white;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0 15px;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+        }
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-decoration: none;
+            color: #64748b;
+            font-size: 11px;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-item.active {
+            color: #1e3a8a;
+        }
+        
+        .nav-icon {
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+        
+        /* 短线精灵模拟 */
+        .shortcut-bar {
+            background-color: white;
+            padding: 12px 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .shortcut-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1e3a8a;
+        }
+        
+        .shortcut-content {
+            color: #dc2626;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        /* 响应式调整 */
+        @media (min-width: 400px) {
+            .wheel-container {
+                max-width: 350px;
+            }
+            
+            .sector-content {
+                font-size: 13px;
+            }
+            
+            .stock-name {
+                font-size: 11px;
+            }
+            
+            .stock-change {
+                font-size: 12px;
+            }
+            
+            .stocks-table th, .stocks-table td {
+                font-size: 14px;
+                padding: 12px 10px;
+            }
+        }
+        
+        @media (min-width: 768px) {
+            .container {
+                max-width: 600px;
+                margin: 0 auto;
+            }
+            
+            .wheel-container {
+                max-width: 400px;
+            }
+            
+            .spin-button {
+                max-width: 300px;
+            }
+        }
+        
+        /* 动画效果 */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .pulse {
+            animation: pulse 0.5s ease-in-out 3;
+        }
+        
+        .blink {
+            animation: blink 1s ease-in-out infinite;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        /* 加载状态 */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- 模拟手机状态栏 -->
+    <div class="status-bar">
+        <div class="time">07:02</div>
+        <div class="network-status">
+            <span>5G</span>
+            <div class="battery">100%</div>
+        </div>
+    </div>
+    
+    <div class="container">
+        <!-- 应用标题 -->
+        <div class="app-header">
+            <div class="app-title">自选股抽奖转盘</div>
+        </div>
+        
+        <!-- 应用标签 -->
+        <div class="app-tabs">
+            <div class="app-tab active">自选股</div>
+            <div class="app-tab">基金</div>
+            <div class="app-tab">组合</div>
+        </div>
+        
+        <!-- 短线精灵模拟 -->
+        <div class="shortcut-bar">
+            <div class="shortcut-title">短线精灵</div>
+            <div class="shortcut-content">15:00 红相股份 封涨停板 10.56</div>
+        </div>
+        
+        <!-- 转盘区域 -->
+        <div class="wheel-section">
+            <div class="section-title">自选股抽奖转盘</div>
+            <div class="wheel-container">
+                <div class="wheel-wrapper">
+                    <div class="wheel" id="wheel">
+                        <!-- 10个等分扇形区域将通过JavaScript动态生成 -->
+                    </div>
+                    <div class="pointer"></div>
+                    <div class="center-circle">
+                        <span>开始</span>
+                        <span>抽奖</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <button class="spin-button" id="spinButton">开始旋转</button>
+            </div>
+        </div>
+        
+        <!-- 结果显示区域 -->
+        <div class="result-section">
+            <div class="section-title">抽奖结果</div>
+            <div class="result-content">
+                <div class="result-title">本次抽中股票：</div>
+                <div class="result-stock" id="resultStock">等待抽奖</div>
+                <div class="result-change" id="resultChange">-</div>
+            </div>
+        </div>
+        
+        <!-- 历史记录 -->
+        <div class="history-section">
+            <div class="section-title">抽奖历史</div>
+            <div class="history-content" id="historyContent">
+                <!-- 历史记录将通过JavaScript动态生成 -->
+            </div>
+        </div>
+        
+        <!-- 股票列表 -->
+        <div class="stocks-section">
+            <div class="section-title">自选股列表</div>
+            <table class="stocks-table">
+                <thead>
+                    <tr>
+                        <th>股票名称</th>
+                        <th>现价</th>
+                        <th>涨跌幅</th>
+                        <th>涨跌额</th>
+                    </tr>
+                </thead>
+                <tbody id="stocksTableBody">
+                    <!-- 股票表格数据将通过JavaScript动态生成 -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- 底部导航栏 -->
+    <div class="bottom-nav">
+        <a href="#" class="nav-item active">
+            <div class="nav-icon">🏠</div>
+            <div>首页</div>
+        </a>
+        <a href="#" class="nav-item">
+            <div class="nav-icon">📈</div>
+            <div>行情</div>
+        </a>
+        <a href="#" class="nav-item">
+            <div class="nav-icon">⭐</div>
+            <div>自选</div>
+        </a>
+        <a href="#" class="nav-item">
+            <div class="nav-icon">💳</div>
+            <div>交易</div>
+        </a>
+        <a href="#" class="nav-item">
+            <div class="nav-icon">💰</div>
+            <div>理财</div>
+        </a>
+    </div>
+
+    <script>
+        // 股票数据 - 从您提供的图片中提取
+        const stockData = [
+            { name: "航天机电", code: "600151", price: 13.65, change: "+9.99%", changeValue: 9.99, changeAmount: 1.24, margin: true },
+            { name: "龙溪股份", code: "600592", price: 28.18, change: "+2.92%", changeValue: 2.92, changeAmount: 0.80, margin: true },
+            { name: "雷科防务", code: "002413", price: 8.79, change: "+5.90%", changeValue: 5.90, changeAmount: 0.49, margin: true },
+            { name: "昇兴股份", code: "002752", price: 7.19, change: "+9.94%", changeValue: 9.94, changeAmount: 0.65, margin: false },
+            { name: "红相股份", code: "300427", price: 10.56, change: "+20.00%", changeValue: 20.00, changeAmount: 1.76, margin: false },
+            { name: "福建金森", code: "002679", price: 14.60, change: "+10.02%", changeValue: 10.02, changeAmount: 1.33, margin: false },
+            { name: "达华智能", code: "002512", price: 6.48, change: "+2.37%", changeValue: 2.37, changeAmount: 0.15, margin: true },
+            { name: "实达集团", code: "600734", price: 6.09, change: "+9.93%", changeValue: 9.93, changeAmount: 0.55, margin: false },
+            { name: "航天发展", code: "000547", price: 20.57, change: "+10.00%", changeValue: 10.00, changeAmount: 1.87, margin: true },
+            { name: "中国卫星", code: "600118", price: 48.31, change: "+5.09%", changeValue: 5.09, changeAmount: 2.34, margin: true }
+        ];
+        
+        // 扇形区域颜色
+        const sectorColors = [
+            "#dc2626", "#ef4444", "#f87171", "#fb923c", "#f59e0b", 
+            "#eab308", "#84cc16", "#10b981", "#0ea5e9", "#8b5cf6"
+        ];
+        
+        // 初始化变量
+        let isSpinning = false;
+        let currentRotation = 0;
+        let history = [];
+        
+        // 获取DOM元素
+        const wheel = document.getElementById('wheel');
+        const spinButton = document.getElementById('spinButton');
+        const resultStock = document.getElementById('resultStock');
+        const resultChange = document.getElementById('resultChange');
+        const historyContent = document.getElementById('historyContent');
+        const stocksTableBody = document.getElementById('stocksTableBody');
+        
+        // 生成10个等分的扇形区域
+        function createWheelSectors() {
+            wheel.innerHTML = '';
+            
+            // 添加10个扇形区域
+            for (let i = 0; i < 10; i++) {
+                const sector = document.createElement('div');
+                sector.className = `wheel-sector sector-${i+1}`;
+                sector.dataset.index = i;
+                
+                const stock = stockData[i];
+                
+                const content = document.createElement('div');
+                content.className = 'sector-content';
+                
+                const nameElement = document.createElement('div');
+                nameElement.className = 'stock-name';
+                nameElement.textContent = stock.name;
+                
+                const changeElement = document.createElement('div');
+                changeElement.className = 'stock-change';
+                changeElement.textContent = stock.change;
+                
+                content.appendChild(nameElement);
+                content.appendChild(changeElement);
+                sector.appendChild(content);
+                wheel.appendChild(sector);
+            }
+            
+            // 添加10条分割线
+            for (let i = 0; i < 10; i++) {
+                const divider = document.createElement('div');
+                divider.className = 'sector-divider';
+                divider.style.transform = `rotate(${i * 36}deg)`;
+                wheel.appendChild(divider);
+            }
+        }
+        
+        // 生成股票表格
+        function createStocksTable() {
+            stocksTableBody.innerHTML = '';
+            
+            stockData.forEach((stock, index) => {
+                const row = document.createElement('tr');
+                row.dataset.index = index;
+                
+                const nameCell = document.createElement('td');
+                nameCell.className = 'stock-name-cell';
+                nameCell.innerHTML = `${stock.name}${stock.margin ? ' 融' : ''}<br><span class="stock-code">${stock.code}</span>`;
+                
+                const priceCell = document.createElement('td');
+                priceCell.className = 'stock-price';
+                priceCell.textContent = stock.price.toFixed(2);
+                
+                const changeCell = document.createElement('td');
+                changeCell.innerHTML = `<span class="change-up">${stock.change}</span>`;
+                
+                const changeAmountCell = document.createElement('td');
+                changeAmountCell.innerHTML = `<span class="change-up">${stock.changeAmount > 0 ? '+' : ''}${stock.changeAmount.toFixed(2)}</span>`;
+                
+                row.appendChild(nameCell);
+                row.appendChild(priceCell);
+                row.appendChild(changeCell);
+                row.appendChild(changeAmountCell);
+                
+                stocksTableBody.appendChild(row);
+            });
+        }
+        
+        // 生成历史记录
+        function createHistoryList() {
+            historyContent.innerHTML = '';
+            
+            if (history.length === 0) {
+                const emptyMsg = document.createElement('div');
+                emptyMsg.className = 'history-item';
+                emptyMsg.style.justifyContent = 'center';
+                emptyMsg.style.color = '#94a3b8';
+                emptyMsg.textContent = '暂无抽奖记录';
+                historyContent.appendChild(emptyMsg);
+                return;
+            }
+            
+            // 只显示最近5条记录
+            const recentHistory = history.slice(0, 5);
+            
+            recentHistory.forEach(item => {
+                const historyItem = document.createElement('div');
+                historyItem.className = 'history-item';
+                
+                const stockSpan = document.createElement('div');
+                stockSpan.className = 'history-stock';
+                stockSpan.textContent = `${item.name}`;
+                
+                const changeSpan = document.createElement('div');
+                changeSpan.className = 'history-change';
+                changeSpan.textContent = item.change;
+                
+                const timeSpan = document.createElement('div');
+                timeSpan.className = 'history-time';
+                timeSpan.textContent = item.time;
+                
+                historyItem.appendChild(stockSpan);
+                historyItem.appendChild(changeSpan);
+                historyItem.appendChild(timeSpan);
+                historyContent.appendChild(historyItem);
+            });
+        }
+        
+        // 开始旋转转盘
+        function spinWheel() {
+            if (isSpinning) return;
+            
+            isSpinning = true;
+            const originalText = spinButton.textContent;
+            spinButton.disabled = true;
+            spinButton.innerHTML = '<div class="loading"></div>';
+            resultStock.textContent = "抽奖中...";
+            resultStock.classList.add("blink");
+            resultChange.textContent = "";
+            
+            // 随机决定旋转圈数和最终位置
+            const spinCount = 5 + Math.floor(Math.random() * 3); // 5-7圈
+            const targetIndex = Math.floor(Math.random() * stockData.length); // 随机选中一支股票
+            const targetAngle = 360 - (targetIndex * 36) - 18; // 每个扇形36度，偏移18度使指针指向扇形中心
+            
+            // 计算总旋转角度
+            const totalRotation = currentRotation + (spinCount * 360) + targetAngle;
+            
+            // 应用旋转动画
+            wheel.style.transform = `rotate(${totalRotation}deg)`;
+            currentRotation = totalRotation % 360;
+            
+            // 等待动画完成
+            setTimeout(() => {
+                // 显示结果
+                const result = stockData[targetIndex];
+                resultStock.textContent = `${result.name}`;
+                resultChange.textContent = `${result.change}`;
+                resultStock.classList.remove("blink");
+                resultStock.classList.add("pulse");
+                resultChange.classList.add("pulse");
+                
+                // 添加结果到历史记录
+                addToHistory(result);
+                
+                // 启用按钮
+                setTimeout(() => {
+                    isSpinning = false;
+                    spinButton.disabled = false;
+                    spinButton.textContent = originalText;
+                    resultStock.classList.remove("pulse");
+                    resultChange.classList.remove("pulse");
+                }, 1500);
+            }, 4000); // 动画持续4秒
+        }
+        
+        // 添加结果到历史记录
+        function addToHistory(stock) {
+            const now = new Date();
+            const timeString = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+            
+            history.unshift({ 
+                name: stock.name, 
+                code: stock.code,
+                change: stock.change,
+                time: timeString 
+            });
+            
+            // 只保留最近10条记录
+            if (history.length > 10) {
+                history.pop();
+            }
+            
+            createHistoryList();
+        }
+        
+        // 添加触摸事件支持
+        function addTouchSupport() {
+            spinButton.addEventListener('touchstart', function(e) {
+                e.preventDefault();
+                this.style.transform = 'scale(0.95)';
+            });
+            
+            spinButton.addEventListener('touchend', function(e) {
+                e.preventDefault();
+                this.style.transform = 'scale(1)';
+                spinWheel();
+            });
+            
+            // 防止触摸时页面滚动
+            wheel.addEventListener('touchmove', function(e) {
+                e.preventDefault();
+            }, { passive: false });
+            
+            // 底部导航栏点击效果
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    document.querySelectorAll('.nav-item').forEach(nav => {
+                        nav.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                });
+            });
+            
+            // 标签切换
+            document.querySelectorAll('.app-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    document.querySelectorAll('.app-tab').forEach(t => {
+                        t.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                });
+            });
+        }
+        
+        // 初始化
+        function init() {
+            createWheelSectors();
+            createStocksTable();
+            createHistoryList();
+            addTouchSupport();
+            
+            // 绑定按钮点击事件
+            spinButton.addEventListener('click', spinWheel);
+            
+            // 添加键盘快捷键支持（仅用于测试）
+            document.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' && !isSpinning) {
+                    spinWheel();
+                }
+            });
+            
+            // 添加一些初始历史记录
+            addToHistory(stockData[4]); // 红相股份
+            addToHistory(stockData[3]); // 昇兴股份
+            addToHistory(stockData[8]); // 航天发展
+        }
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
